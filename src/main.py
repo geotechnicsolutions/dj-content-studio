@@ -7,8 +7,9 @@ Flow:
     1. Load the brand pack and the industry pack   (load_knowledge)
     2. Collect a short brief from the user
     3. Generate a booking-email draft               (generate_pitch, Angello)
-    4. Show the email and the review notes separately (human review)
-    5. Approve -> save the EXACT approved email text locally
+    4. Check the format strictly; malformed output / refusals cannot be approved
+    5. Show the email and the review notes separately (human review)
+    6. Approve -> save the EXACT approved email text locally
        Reject / quit -> nothing is saved as approved
 Nothing is ever sent or published.
 
@@ -22,7 +23,9 @@ Add --stub to test the flow without calling OpenAI/Cohere.
 
 import argparse
 import json
+import re
 import sys
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -30,12 +33,6 @@ from src.document_processor import KnowledgeLoadError, load_knowledge
 
 DEFAULT_BRIEF = "Write a short booking email in English introducing the DJ to the venue."
 DEFAULT_OUTPUT_DIR = Path("outputs/approved")
-
-# The section headings Angello's prompt asks the model to use.
-EMAIL_HEADING = "EMAIL:"
-NOTES_HEADING = "REVIEW NOTES:"
-SUBJECT_PREFIX = "SUBJECT:"
-
 
 def get_generator(use_stub: bool):
     """Return the generate_pitch function to use, plus a short name for logging.
@@ -51,36 +48,84 @@ def get_generator(use_stub: bool):
     return generate_pitch, "llm_generator"
 
 
-def split_draft(text: str) -> dict:
-    """Split the generator's text into the email part and the review notes.
+# The three headings Angello's prompt (prompts/booking_email.md) requires,
+# in exactly this order. Each must start a line, e.g. "SUBJECT: ...".
+HEADINGS = ["SUBJECT:", "EMAIL:", "REVIEW NOTES:"]
 
-    Expected format (defined in prompts/booking_email.md):
-        SUBJECT: ...
-        EMAIL:
-        ...
-        REVIEW NOTES:
-        ...
 
-    The 'email' part = subject line + email body: this is what gets saved.
-    The 'notes' part = sources and missing info: shown, but never saved
-    inside the email. If the model ignores the format, we keep the whole
-    text as the email and warn the reviewer.
+class DraftFormatError(Exception):
+    """Raised when the generator's output is not an approvable email.
+
+    Typical reasons: a heading is missing, the headings are in the wrong
+    order, the subject or email body is empty, or the model explained why
+    the venue does not fit instead of writing an email (refusal/mismatch).
     """
-    text = text.strip()
-    if EMAIL_HEADING not in text or NOTES_HEADING not in text:
-        return {"email": text, "notes": "", "format_ok": False}
 
-    before_email, after_email = text.split(EMAIL_HEADING, 1)
-    body, notes = after_email.split(NOTES_HEADING, 1)
 
-    # Find the subject line in the part before "EMAIL:".
-    subject = ""
-    for line in before_email.splitlines():
-        if line.strip().upper().startswith(SUBJECT_PREFIX):
-            subject = line.strip()[len(SUBJECT_PREFIX):].strip()
+def find_heading(text: str, heading: str) -> list:
+    """Return the start positions of all lines that begin with `heading`."""
+    pattern = re.compile(r"^[ \t]*" + re.escape(heading), re.IGNORECASE | re.MULTILINE)
+    return [match.start() for match in pattern.finditer(text)]
 
-    email = (f"Subject: {subject}\n\n" if subject else "") + body.strip()
-    return {"email": email, "notes": notes.strip(), "format_ok": True}
+
+def parse_draft(text: str) -> dict:
+    """Strictly split the generator's text into subject, email body and notes.
+
+    Expected format:
+        SUBJECT: <subject>
+        EMAIL:
+        <email body>
+        REVIEW NOTES:
+        <notes>
+
+    Returns {"subject", "body", "email", "notes"} where "email" is the exact
+    text that will be saved (subject line + body).
+    Raises DraftFormatError with a clear reason if anything is wrong –
+    then the draft can NOT be approved or saved.
+    """
+    text = (text or "").strip()
+    if not text:
+        raise DraftFormatError("The generator returned an empty response.")
+
+    # Step 1: every heading must appear exactly once.
+    positions = {}
+    for heading in HEADINGS:
+        found = find_heading(text, heading)
+        if not found:
+            raise DraftFormatError(f"Missing heading '{heading}'. "
+                                   "The model may have refused or explained a venue mismatch.")
+        if len(found) > 1:
+            raise DraftFormatError(f"Heading '{heading}' appears more than once.")
+        positions[heading] = found[0]
+
+    # Step 2: the headings must be in the order SUBJECT -> EMAIL -> REVIEW NOTES.
+    subject_pos, email_pos, notes_pos = (positions[h] for h in HEADINGS)
+    if not (subject_pos < email_pos < notes_pos):
+        raise DraftFormatError("Headings are in the wrong order "
+                               "(expected SUBJECT, then EMAIL, then REVIEW NOTES).")
+
+    # Step 3: cut the text into its three parts (without the heading words).
+    def section(start: int, heading: str, end: int) -> str:
+        return text[start:end].strip()[len(heading):].strip()
+
+    subject = section(subject_pos, "SUBJECT:", email_pos)
+    body = section(email_pos, "EMAIL:", notes_pos)
+    notes = section(notes_pos, "REVIEW NOTES:", len(text))
+
+    # Step 4: subject and body must not be empty; the subject must be one line.
+    if not subject:
+        raise DraftFormatError("The subject is empty.")
+    if "\n" in subject:
+        raise DraftFormatError("The subject must be a single line.")
+    if not body:
+        raise DraftFormatError("The email body is empty.")
+
+    return {
+        "subject": subject,
+        "body": body,
+        "email": f"Subject: {subject}\n\n{body}",
+        "notes": notes,
+    }
 
 
 def show_draft(draft: dict) -> None:
@@ -91,9 +136,6 @@ def show_draft(draft: dict) -> None:
     if draft["notes"]:
         print(f"\n{'-' * 60}\nREVIEW NOTES (sources + missing info – NOT part of the email)\n{'-' * 60}")
         print(draft["notes"])
-    if not draft["format_ok"]:
-        print("\nWarning: the draft did not follow the SUBJECT/EMAIL/REVIEW NOTES format.")
-        print("The whole text would be saved. Check it carefully.")
     print(line)
 
 
@@ -122,14 +164,21 @@ def save_approved(email_text: str, metadata: dict, output_dir: Path = DEFAULT_OU
     Returns the path of the saved email file.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
+    # Timestamp (readable, sortable) + short random UUID part (unique),
+    # so two saves within the same second can never get the same name.
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    email_path = output_dir / f"{stamp}_approved_email.md"
-    meta_path = output_dir / f"{stamp}_approved_email.meta.json"
+    unique_id = uuid.uuid4().hex[:8]
+    base_name = f"{stamp}_{unique_id}_approved_email"
+    email_path = output_dir / f"{base_name}.md"
+    meta_path = output_dir / f"{base_name}.meta.json"
 
+    # Mode "x" = create a NEW file and fail if it already exists: never overwrite.
     # The email file contains ONLY the approved text – exactly what was shown.
-    email_path.write_text(email_text, encoding="utf-8")
+    with open(email_path, "x", encoding="utf-8") as file:
+        file.write(email_text)
     # Everything else (inputs, time, review notes) goes into a separate JSON file.
-    meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding="utf-8")
+    with open(meta_path, "x", encoding="utf-8") as file:
+        file.write(json.dumps(metadata, indent=2, ensure_ascii=False))
     return email_path
 
 
@@ -145,7 +194,7 @@ def parse_args(argv=None) -> argparse.Namespace:
 
 
 def main(argv=None, input_func=input) -> int:
-    """Run the whole flow. Returns an exit code (0 = ok, 1 = error)."""
+    """Run the whole flow. Returns an exit code (0 = ok, 1 = error, 2 = output not approvable)."""
     args = parse_args(argv)
 
     # 1) Load both knowledge packs.
@@ -180,16 +229,28 @@ def main(argv=None, input_func=input) -> int:
     except Exception as error:  # API down, missing key, empty answer, ...
         print(f"Error: draft generation failed: {error}", file=sys.stderr)
         return 1
-    draft = split_draft(raw_text)
+    # 4) Check the format. A malformed answer or a refusal/mismatch explanation
+    #    is shown for information, but it can NOT be approved or saved.
+    try:
+        draft = parse_draft(raw_text)
+    except DraftFormatError as error:
+        print("\n" + "=" * 60)
+        print("GENERATOR OUTPUT (not an approvable email)")
+        print("=" * 60)
+        print(raw_text)
+        print("=" * 60)
+        print(f"Cannot approve: {error}")
+        print("Nothing was saved. Adjust the brief or knowledge packs and try again.")
+        return 2
 
-    # 4) Human review.
+    # 5) Human review.
     show_draft(draft)
     decision = ask_for_decision(input_func)
     if decision != "approve":
         print("Draft rejected. Nothing was saved as approved.")
         return 0
 
-    # 5) Save the exact approved text.
+    # 6) Save the exact approved text.
     metadata = {
         "approved": True,
         "approved_at": datetime.now().isoformat(timespec="seconds"),
@@ -197,8 +258,8 @@ def main(argv=None, input_func=input) -> int:
         "brand_pack": args.brand,
         "industry_pack": args.industry,
         "generator": generator_name,
+        "subject": draft["subject"],
         "review_notes": draft["notes"],
-        "format_ok": draft["format_ok"],
     }
     try:
         saved_path = save_approved(draft["email"], metadata, Path(args.out_dir))
