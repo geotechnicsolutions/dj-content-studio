@@ -104,3 +104,22 @@ Initial interfaces to agree before implementation:
 | Date | Decision | Reason | Approved By |
 |---|---|---|---|
 | 2026-12-03 | Initial requirements draft | Align team before PoC implementation. | Pending team review |
+
+
+
+
+
+
+Morrits review 3/12/2026
+
+Hi Angello, I reviewed your venue pack card (France + Germany files) – comment is also on the Trello card.
+Looks good overall – 6/7 criteria met:
+ :white_check_mark: Doc IDs, source URLs, checked dates and programme evidence in both files
+ :white_check_mark: Genre evidence, programme, booking route and submission policy are separated; unknowns stay unknown
+ :white_check_mark: eLOK: contact page not treated as genre fit or permission to submit
+ :white_check_mark: Cross-record conflict preserved (eLOK)
+ :white_check_mark: Genre overlap explained, no booking interest claimed
+ :white_check_mark: No private contacts/credentials; both files load with load_knowledge(), and Tudo Bem? worked in my live CLI test
+One open point: the card says “recheck chosen public source before demo”, but both files say public websites were not freshly browsed. Could you quickly recheck the Shotgun listing for Tudo Bem? before the demo? Or we mention it as a known limitation in the presentation.
+Small note: the card expects a single venue_profile.md, but you delivered two country files + INDEX.md (which is better). Maybe update the card description.
+I’ll leave the card in Review until the recheck is sorted. Next I’ll review the DJ-brand pack

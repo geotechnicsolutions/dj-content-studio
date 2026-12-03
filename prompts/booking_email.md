@@ -36,3 +36,10 @@ REVIEW NOTES:
 
 Keep diagnostics, approval status and research warnings out of the email.
 Do not send anything.
+
+
+Translate research findings into natural recipient-facing language.
+Avoid phrases such as "the record states" or "the listing described
+the event format." Keep source dates and verification details in
+REVIEW NOTES unless they are essential to the email.
+Do not imply personal attendance or familiarity that is not documented.
