@@ -1,0 +1,32 @@
+(.venv) PS C:\Users\alang\Documents\GitHub\COurseIronhack\dj-content-studio> python -m src.main --brand knowledge/brand/dj_profile.md --industry knowledge/industry/france_tudo_bem.md
+Loaded brand pack:    knowledge/brand/dj_profile.md
+Loaded industry pack: knowledge/industry/france_tudo_bem.md
+Brief (Enter for default: 'Write a short booking email in English introducing the DJ to the venue.'): For this request, explore Paris as an explicit exception to the artist's Netherlands target. Write a concise English booking email to the Tudo Bem? event-series organiser. Use the artist's voice and documented Afro-house programming. Include only confirmed artist-owned music links. Do not invent availability, achievements or booking interest. Keep geographic exceptions, source dates and missing information in REVIEW NOTES, outside the email. Return the exact SUBJECT: / EMAIL: / REVIEW NOTES: format.
+Generating draft with llm_generator ...
+
+============================================================
+DRAFT EMAIL (this exact text will be saved if approved)
+============================================================
+Subject: Afro-house booking — Luna Vale
+
+Hi Tudo Bem? team,
+
+I’m Luna Vale, an Amsterdam-based DJ playing Afro and melodic house. My sets move from warm percussion into gradual melodic builds.
+
+Your 13 November 2026 listing described the event format as including Afro House, which is a clear musical connection to my sound. Would you consider me for a future edition? I’d be happy to share more information if useful.
+
+Best,  
+Luna Vale
+
+------------------------------------------------------------
+REVIEW NOTES (sources + missing info – NOT part of the email)
+------------------------------------------------------------
+- Venue connection: the Tudo Bem? series record lists Afro House in its format; the organiser-authored [Shotgun event listing](https://shotgun.live/en/events/tudo-bem-paris-8) advertised an edition for 13 November 2026.
+- Geographic exception: Paris is outside Luna’s Netherlands booking target, as requested.
+- Research warning: sources were checked on 6 November 2026; the export notes no fresh website check. The past listing is an announcement, not confirmation the event or performances took place.
+- Missing information: no current booking route, future dates, availability, prior bookings, fee, or confirmed artist-owned music links. No music links are included.
+============================================================
+Approve this draft? [a]pprove / [r]eject: a
+Approved draft saved to: outputs\approved\20261203-195935_0c75879e_approved_email.md
+Nothing was sent – copy the text yourself when you are ready.
+(.venv) PS C:\Users\alang\Documents\GitHub\COurseIronhack\dj-content-studio> 

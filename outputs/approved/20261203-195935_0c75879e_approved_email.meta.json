@@ -1,0 +1,10 @@
+{
+  "approved": true,
+  "approved_at": "2026-12-03T19:59:35",
+  "brief": "For this request, explore Paris as an explicit exception to the artist's Netherlands target. Write a concise English booking email to the Tudo Bem? event-series organiser. Use the artist's voice and documented Afro-house programming. Include only confirmed artist-owned music links. Do not invent availability, achievements or booking interest. Keep geographic exceptions, source dates and missing information in REVIEW NOTES, outside the email. Return the exact SUBJECT: / EMAIL: / REVIEW NOTES: format.",
+  "brand_pack": "knowledge/brand/dj_profile.md",
+  "industry_pack": "knowledge/industry/france_tudo_bem.md",
+  "generator": "llm_generator",
+  "subject": "Afro-house booking — Luna Vale",
+  "review_notes": "- Venue connection: the Tudo Bem? series record lists Afro House in its format; the organiser-authored [Shotgun event listing](https://shotgun.live/en/events/tudo-bem-paris-8) advertised an edition for 13 November 2026.\n- Geographic exception: Paris is outside Luna’s Netherlands booking target, as requested.\n- Research warning: sources were checked on 6 November 2026; the export notes no fresh website check. The past listing is an announcement, not confirmation the event or performances took place.\n- Missing information: no current booking route, future dates, availability, prior bookings, fee, or confirmed artist-owned music links. No music links are included."
+}
