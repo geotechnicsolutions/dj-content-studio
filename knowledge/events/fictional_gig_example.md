@@ -7,5 +7,8 @@ It is not a real booking. Any generated announcement must be labelled as a cours
 - venue: Example Club (fictional)
 - city: Amsterdam
 - confirmed: yes
-- time: 23:00–03:00
-- note: Fictional coursework example – do not publish.
+- artist_participation_confirmed: yes
+- announcement_approved: yes
+- data_status: demo
+- approval_scope: Labelled coursework demonstration only
+- set_time: 23:00–03:00

@@ -21,7 +21,25 @@ GOOD_REEL = (
 )
 BLOCKED_REEL = GOOD_REEL.replace("READY FOR REVIEW", "BLOCKED")
 REFUSAL = "I can't write this: FOMO is a geographic mismatch."
-EVENT_OK = "# Gig\n- date: 2027-03-12\n- venue: Example Club\n- city: Amsterdam\n- confirmed: yes\n"
+EVENT_OK = (
+    "# Gig\n- date: 2027-03-12\n- venue: Example Club\n- city: Amsterdam\n"
+    "- confirmed: yes\n- artist_participation_confirmed: yes\n- announcement_approved: yes\n"
+    "- data_status: demo\n- approval_scope: Labelled coursework demonstration only\n"
+)
+LUNA_DEMO_EVENT = "knowledge/events/luna_vale_amsterdam_2027-01-16.md"
+
+
+def event_with(**changes):
+    """EVENT_OK with some lines replaced (value None = remove the line)."""
+    lines = []
+    for line in EVENT_OK.splitlines():
+        key = line[2:].split(":")[0] if line.startswith("- ") else None
+        if key in changes:
+            if changes[key] is not None:
+                lines.append(f"- {key}: {changes[key]}")
+        else:
+            lines.append(line)
+    return "\n".join(lines) + "\n"
 
 
 def fake_inputs(*answers):
@@ -147,15 +165,78 @@ def test_event_not_allowed_for_bio(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("event_text, reason", [
-    ("- date: 2027-03-12\n- venue: Club\n- city: Amsterdam\n", "missing: confirmed"),
-    ("- date: 2027-03-12\n- city: Amsterdam\n- confirmed: yes\n", "missing: venue"),
-    ("- date: 2027-03-12\n- venue: Club\n- city: Amsterdam\n- confirmed: no\n", "not confirmed"),
-    ("- date: 12 March\n- venue: Club\n- city: Amsterdam\n- confirmed: yes\n", "year"),
+    # required fields missing
+    (event_with(artist_participation_confirmed=None), "missing: artist_participation_confirmed"),
+    (event_with(announcement_approved=None), "missing: announcement_approved"),
+    (event_with(confirmed=None), "missing: confirmed"),
+    (event_with(venue=None), "missing: venue"),
+    # placeholders in required fields
+    (event_with(venue="Not provided"), "Placeholder"),
+    (event_with(city="unknown"), "Placeholder"),
+    (event_with(date="TBD"), "Placeholder"),
+    (event_with(artist_participation_confirmed="Not provided"), "Placeholder"),
+    # yes-fields must say yes
+    (event_with(confirmed="no"), "'confirmed' must be 'yes'"),
+    (event_with(artist_participation_confirmed="pending confirmation"), "must be 'yes'"),
+    (event_with(announcement_approved="no"), "'announcement_approved' must be 'yes'"),
+    # real ISO date only
+    (event_with(date="12 March 2027"), "not a valid ISO date"),
+    (event_with(date="2027-02-30"), "not a valid ISO date"),
+    (event_with(date="2027/03/12"), "not a valid ISO date"),
+    # duplicates / contradictions are rejected, never resolved
+    (EVENT_OK + "- confirmed: no\n", "contradictory values"),
+    (EVENT_OK + "- announcement_approved: yes\n", "duplicate entry"),
+    (EVENT_OK + "- data_status: real\n", "contradictory values"),
+    (EVENT_OK + "- city: Rotterdam\n", "contradictory values"),
 ])
-def test_event_validation(tmp_path, event_text, reason):
+def test_event_validation_rejects(tmp_path, event_text, reason):
     path = write(tmp_path, "event.md", event_text)
     with pytest.raises(cli.EventValidationError, match=reason):
         cli.load_event(path)
+
+
+@pytest.mark.parametrize("event_text", [
+    event_with(artist_participation_confirmed=None),
+    event_with(venue="TBD"),
+    event_with(date="2027-13-01"),
+    EVENT_OK + "- confirmed: no\n",
+])
+def test_invalid_event_stops_before_generator(tmp_path, monkeypatch, event_text):
+    calls = []
+
+    def spy(**kwargs):
+        calls.append(kwargs)
+        return GOOD_CAPTION
+    code, out_dir = run(tmp_path, monkeypatch, spy, fmt="instagram", event=event_text)
+    assert code == 1
+    assert calls == []          # the generator was never called
+    assert not out_dir.exists()
+
+
+def test_luna_demo_event_passes():
+    event = cli.load_event(LUNA_DEMO_EVENT)
+    assert event["date"] == "2027-01-16"
+    assert event["artist_participation_confirmed"] == "yes"
+    assert event["data_status"] == "demo"
+    brief = cli.event_brief_section(event)
+    assert "Artist participation confirmed: yes" in brief
+    assert "Data status: demo" in brief
+    assert "Approval scope: Labelled coursework demonstration only" in brief
+    assert "DEMO/FICTIONAL" in brief
+
+
+def test_fictional_example_event_passes():
+    event = cli.load_event("knowledge/events/fictional_gig_example.md")
+    assert event["data_status"] == "demo"
+
+
+def test_participation_is_copied_not_inferred():
+    # The brief shows the file's own value; it is never filled in from 'confirmed'.
+    event = {"date": "2027-03-12", "venue": "Club", "city": "Amsterdam", "confirmed": "yes",
+             "artist_participation_confirmed": "yes", "announcement_approved": "yes"}
+    brief = cli.event_brief_section(event)
+    assert "DEMO/FICTIONAL" not in brief   # no demo label without data_status: demo
+    assert "Data status" not in brief
 
 
 def test_event_details_are_added_to_brief(tmp_path, monkeypatch):
@@ -166,7 +247,8 @@ def test_event_details_are_added_to_brief(tmp_path, monkeypatch):
         return GOOD_CAPTION
     code, _ = run(tmp_path, monkeypatch, spy, "a", fmt="instagram", event=EVENT_OK)
     assert code == 0
-    assert "CONFIRMED EVENT DETAILS" in seen["brief"]
+    assert "EVENT DETAILS" in seen["brief"]
+    assert "Data status: demo" in seen["brief"]
     assert "Example Club" in seen["brief"]
     assert seen["content_format"] == "instagram"
 

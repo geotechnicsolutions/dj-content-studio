@@ -29,7 +29,7 @@ import json
 import re
 import sys
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from src.document_processor import KnowledgeLoadError, load_knowledge
@@ -63,7 +63,19 @@ NEEDS_INDUSTRY = {"email", "instagram"}
 # Formats that may use an event file; instagram (v1: gig announcements) requires it.
 EVENT_ALLOWED = {"instagram", "reel"}
 EVENT_REQUIRED = {"instagram"}
-EVENT_REQUIRED_FIELDS = ("date", "venue", "city", "confirmed")
+# Required in every --event file (gig announcement). Values must be explicit.
+EVENT_REQUIRED_FIELDS = ("date", "venue", "city", "confirmed",
+                         "artist_participation_confirmed", "announcement_approved")
+# Fields that must literally say "yes" – nothing is inferred from other fields.
+EVENT_YES_FIELDS = ("confirmed", "artist_participation_confirmed", "announcement_approved")
+# Confirmation/status fields may appear only once (duplicates are rejected, never resolved).
+EVENT_SINGLE_FIELDS = EVENT_YES_FIELDS + ("data_status", "approval_scope")
+# Values that mean "we don't actually know" and are rejected for required fields.
+PLACEHOLDER_VALUES = {
+    "", "-", "?", "n/a", "na", "none", "null", "unknown", "tbd", "tba", "tbc",
+    "not provided", "not known", "not confirmed", "pending", "to be confirmed",
+    "to be announced", "to be decided", "placeholder",
+}
 
 
 # --------------------------------------------------------------------------
@@ -100,54 +112,122 @@ def get_generator(use_stub: bool):
 # --------------------------------------------------------------------------
 # Event file (Document stage)
 # --------------------------------------------------------------------------
-def load_event(path) -> dict:
-    """Load and validate an event Markdown file.
+def is_placeholder(value: str) -> bool:
+    """True if a value is empty or a placeholder like 'Not provided', 'TBD' or '[date]'."""
+    clean = value.strip().strip(".").strip().lower()
+    return clean in PLACEHOLDER_VALUES or (clean.startswith("[") and clean.endswith("]"))
 
-    Expected lines (other lines are ignored, extra fields are kept):
-        date: 2027-03-12
-        venue: Example Club
+
+def read_event_fields(text: str) -> dict:
+    """Collect every `key: value` line. Returns {key: [all values found]}.
+
+    Accepts "key: value", "- key: value" and "**key:** value". Headings and
+    prose lines without a key are ignored.
+    """
+    fields = {}
+    for line in text.splitlines():
+        clean = line.strip().lstrip("-* ").replace("**", "")
+        match = re.match(r"^([A-Za-z][A-Za-z _-]*):\s*(.*)$", clean)
+        if match:
+            key = match.group(1).strip().lower().replace(" ", "_").replace("-", "_")
+            fields.setdefault(key, []).append(match.group(2).strip())
+    return fields
+
+
+def load_event(path) -> dict:
+    """Load and strictly validate an event Markdown file (gig announcement).
+
+    Required, explicitly stated (nothing is inferred from another field):
+        date: 2027-01-16                      (real ISO date YYYY-MM-DD)
+        venue: Ember Room
         city: Amsterdam
         confirmed: yes
+        artist_participation_confirmed: yes
+        announcement_approved: yes
+    Optional but preserved in the brief: data_status (e.g. demo), approval_scope, ...
 
-    `confirmed: yes` records the USER's confirmation of the booking.
-    It is not independent verification.
+    These values record the USER's confirmation; they are not independent verification.
+    Raises EventValidationError with all problems found.
     """
     try:
         text = load_knowledge(path)
     except KnowledgeLoadError as error:
         raise EventValidationError(str(error))
 
-    fields = {}
-    for line in text.splitlines():
-        # Accept "key: value", "- key: value" and "**key:** value".
-        clean = line.strip().lstrip("-* ").replace("**", "")
-        match = re.match(r"^([A-Za-z][A-Za-z _-]*):\s*(.*)$", clean)
-        if match:
-            key = match.group(1).strip().lower().replace(" ", "_")
-            fields.setdefault(key, match.group(2).strip())
+    raw = read_event_fields(text)
+    problems = []
 
-    missing = [name for name in EVENT_REQUIRED_FIELDS if not fields.get(name)]
+    # Step 1: confirmation/status fields must appear exactly once; required facts
+    # must not appear twice with different values. We never pick one silently.
+    for key, values in raw.items():
+        distinct = {v.strip().lower() for v in values}
+        if key in EVENT_SINGLE_FIELDS and len(values) > 1:
+            kind = "contradictory values" if len(distinct) > 1 else "a duplicate entry"
+            problems.append(f"'{key}' has {kind} ({', '.join(values)}).")
+        elif key in EVENT_REQUIRED_FIELDS and len(distinct) > 1:
+            problems.append(f"'{key}' has contradictory values ({', '.join(values)}).")
+
+    fields = {key: values[0] for key, values in raw.items()}
+
+    # Step 2: required fields must be present and not a placeholder.
+    missing = [k for k in EVENT_REQUIRED_FIELDS if k not in fields]
+    placeholders = [k for k in EVENT_REQUIRED_FIELDS
+                    if k in fields and is_placeholder(fields[k])]
     if missing:
-        raise EventValidationError(f"Event file is missing: {', '.join(missing)}.")
-    if fields["confirmed"].strip().lower() != "yes":
-        raise EventValidationError("Event is not confirmed (needs 'confirmed: yes').")
-    if not re.search(r"\b\d{4}\b", fields["date"]):
-        raise EventValidationError("Event date must include the year (e.g. 2027-03-12).")
+        problems.append(f"Event file is missing: {', '.join(missing)}.")
+    if placeholders:
+        problems.append("Placeholder values in required fields: "
+                        + ", ".join(f"{k} = '{fields[k]}'" for k in placeholders) + ".")
+
+    # Step 3: yes-fields must literally say "yes".
+    for key in EVENT_YES_FIELDS:
+        if key in fields and not is_placeholder(fields[key]) \
+                and fields[key].strip().lower() != "yes":
+            problems.append(f"'{key}' must be 'yes' (found '{fields[key]}').")
+
+    # Step 4: the date must be a real ISO date (YYYY-MM-DD).
+    if "date" in fields and not is_placeholder(fields["date"]):
+        value = fields["date"].strip()
+        valid = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", value))
+        if valid:
+            try:
+                date.fromisoformat(value)
+            except ValueError:
+                valid = False
+        if not valid:
+            problems.append(f"Event date '{value}' is not a valid ISO date (YYYY-MM-DD).")
+
+    if problems:
+        raise EventValidationError(" ".join(problems))
     return fields
 
 
 def event_brief_section(event: dict) -> str:
-    """Format validated event details as a clearly labelled section of the brief."""
+    """Format validated event details as a clearly labelled section of the brief.
+
+    Every value is copied from the event file as stated – nothing is inferred.
+    Demo status and approval scope are preserved explicitly.
+    """
     lines = [
-        "CONFIRMED EVENT DETAILS (validated by the CLI; confirmed by the user, "
-        "not independently verified):",
+        "EVENT DETAILS (from the --event file, validated by the CLI; values as stated "
+        "by the user, not independently verified):",
         f"- Date: {event['date']}",
         f"- Venue: {event['venue']}",
         f"- City: {event['city']}",
-        "- Artist participation confirmed: yes",
+        f"- Confirmed: {event['confirmed']}",
+        f"- Artist participation confirmed: {event['artist_participation_confirmed']}",
+        f"- Announcement approved: {event['announcement_approved']}",
     ]
+    if "data_status" in event:
+        lines.append(f"- Data status: {event['data_status']}")
+    if "approval_scope" in event:
+        lines.append(f"- Approval scope: {event['approval_scope']}")
+    if event.get("data_status", "").strip().lower() in {"demo", "fictional", "test"}:
+        lines.append("- IMPORTANT: this is a DEMO/FICTIONAL event. Any announcement must be "
+                     "clearly labelled as a fictional coursework example.")
+    shown = set(EVENT_REQUIRED_FIELDS) | {"data_status", "approval_scope"}
     for key, value in event.items():
-        if key not in EVENT_REQUIRED_FIELDS and value:
+        if key not in shown and value:
             lines.append(f"- {key.replace('_', ' ').capitalize()}: {value}")
     return "\n".join(lines)
 
@@ -350,8 +430,9 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--industry", default=None,
                         help="Path to the venue/industry pack (required for email and instagram)")
     parser.add_argument("--event", default=None,
-                        help="Event Markdown file with date, venue, city and 'confirmed: yes' "
-                             "(required for instagram, optional for reel)")
+                        help="Event Markdown file (date, venue, city, confirmed, "
+                             "artist_participation_confirmed, announcement_approved; "
+                             "required for instagram, optional for reel)")
     parser.add_argument("--brief", default=None, help="Short instruction (optional)")
     parser.add_argument("--out-dir", default=str(DEFAULT_OUTPUT_DIR),
                         help="Where approved exports are saved")
@@ -369,7 +450,8 @@ def check_inputs(args) -> str | None:
         return f"--event is only used for instagram and reel, not {fmt}."
     if fmt in EVENT_REQUIRED and not args.event:
         return ("--format instagram supports gig announcements only and requires "
-                "--event <file.md> with date, venue, city and 'confirmed: yes'.")
+                "--event <file.md> (date, venue, city, confirmed: yes, "
+                "artist_participation_confirmed: yes, announcement_approved: yes).")
     return None
 
 
@@ -401,8 +483,9 @@ def main(argv=None, input_func=input) -> int:
         except EventValidationError as error:
             print(f"Error: {error}", file=sys.stderr)
             return 1
+        status = f", data status: {event['data_status']}" if "data_status" in event else ""
         print(f"Validated event:      {event['date']}, {event['venue']}, {event['city']} "
-              "(user-confirmed)")
+              f"(user-confirmed{status})")
 
     # 2) Brief: from the command line, or ask, or use the default.
     brief = args.brief
