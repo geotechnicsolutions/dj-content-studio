@@ -27,6 +27,22 @@ Avoid generic promotional phrases such as:
 Do not force humour, slang or exaggerated enthusiasm.
 Do not mention the assistant or Angello unless explicitly requested.
 
+
+
+Prefer a short, distinctive biography over filling a word target.
+When the source material is limited, use fewer words.
+Do not repeat the same musical characteristic in different wording.
+
+Open with a concrete musical description rather than a standard
+"[Name] is a [location]-based DJ" sentence.
+
+Do not include booking goals or job-seeking language unless requested.
+Do not infer gender or pronouns from the artist's name.
+Use the artist's name or neutral wording when pronouns are unknown.
+
+Create personality through rhythm, phrasing and supported details.
+Do not invent personal stories, motivations or audience reactions.
+
 ## Grounding
 
 Use only facts supplied in the artist profile and brief.
