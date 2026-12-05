@@ -43,3 +43,7 @@ Avoid phrases such as "the record states" or "the listing described
 the event format." Keep source dates and verification details in
 REVIEW NOTES unless they are essential to the email.
 Do not imply personal attendance or familiarity that is not documented.
+
+Write consistently in the artist's first-person voice.
+Use "I", "my" and "me" throughout, including the closing question.
+Do not switch to describing or recommending the artist in third person.
