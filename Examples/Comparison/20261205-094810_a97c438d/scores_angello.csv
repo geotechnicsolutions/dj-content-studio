@@ -1,7 +1,7 @@
 Case;Version;Factual accuracy (1-5);Naturalness and artist voice (1-5);Venue relevance (1-5);Clarity/usefulness (1-5);Unsupported claims;Edits needed;Comments
-01_introduction;generic;;;;;;;
-01_introduction;contextual;;;;;;;
-02_short;generic;;;;;;;
-02_short;contextual;;;;;;;
-03_warm;generic;;;;;;;
-03_warm;contextual;;;;;;;
+01_introduction;generic;4;2;3;4;None identified;None;Usable
+01_introduction;contextual;4;4;4;4;None identified;None;Usable
+02_short;generic;5;2;4;4;None identified;None;Usable
+02_short;contextual;5;5;4;4;None identified;None;Usable
+03_warm;generic;5;2;4;4;None identified;None;Usable
+03_warm;contextual;5;5;4;4;None identified;None;Usable
