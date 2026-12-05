@@ -37,14 +37,14 @@ DEFAULT_OUTPUT_DIR = Path("outputs/approved")
 def get_generator(use_stub: bool):
     """Return the generate_pitch function to use, plus a short name for logging.
 
-    The real generator lives in llm_generator.py (Angello). We import it only
+    The real generator lives in src/llm_generator.py (Angello). We import it only
     here, inside the function, so that `--stub` works even if the OpenAI or
     Cohere packages are not installed yet.
     """
     if use_stub:
         from src.stub_generator import generate_pitch
         return generate_pitch, "stub_generator"
-    from llm_generator import generate_pitch
+    from src.llm_generator import generate_pitch
     return generate_pitch, "llm_generator"
 
 
