@@ -99,6 +99,11 @@ Initial interfaces to agree before implementation:
 |---|---|---|---|---|---|
 | 2026-12-03 | ChatGPT | Draft initial coursework requirements from agreed scope. | Pending review | Team review pending. | Pending |
 
+| 2026-12-05 | ChatGPT (Angello) | Extend the generator with email, bio, Instagram and Reel templates, plus previous-draft and feedback inputs. | Yes | Angello ran the existing 27 tests successfully. New formats were also tested through live API calls. Moritz's code review pending. | [PR #7](https://github.com/geotechnicsolutions/dj-content-studio/pull/7) |
+| 2026-12-05 | ChatGPT (Angello) | Improve an initially repetitive artist bio using human feedback and revised style instructions. | Yes | Angello reviewed both outputs. Updated guidance avoids repetition, booking-goal language and assumed pronouns. Both template and requested length changed, so this is an iteration example rather than a controlled comparison. | [ddd1367](https://github.com/geotechnicsolutions/dj-content-studio/commit/ddd1367) |
+| 2026-12-05 | ChatGPT (Angello) | Generate a Reel production brief and refine its instructions after a live test. | Yes | Angello inspected the shot plan and missing-asset warnings. Added rules against assumed pronouns and for labelling proposed visual direction. No video generated. | [1503a9c](https://github.com/geotechnicsolutions/dj-content-studio/commit/1503a9c) |
+| 2026-12-05 | ChatGPT (Angello) | Test Instagram generation with an unconfirmed event, then a confirmed fictional scenario, followed by feedback-driven revision. | Yes | Angello observed an empty caption for the unconfirmed input and a caption for the confirmed demo. Revision preserved event facts. CLI validation and approval-loop testing remain pending. | [PR #7](https://github.com/geotechnicsolutions/dj-content-studio/pull/7) |
+
 ## 9. Change Log
 
 | Date | Decision | Reason | Approved By |
@@ -106,7 +111,23 @@ Initial interfaces to agree before implementation:
 | 2026-12-03 | Initial requirements draft | Align team before PoC implementation. | Pending team review |
 
 
+### Voice-message generation — future feature
 
+Generate a proposed voice-message script using the artist's
+approved facts, language and communication style.
+
+The artist reviews the exact script before audio generation.
+Generate audio through ElevenLabs using a default voice or
+an artist-authorized cloned voice.
+
+Store voice IDs and preferences separately from content prompts.
+Keep API credentials in environment variables.
+
+Require explicit voice-owner consent before cloning or using a voice.
+Preview generated audio before approving delivery.
+Regeneration or script changes require fresh approval.
+
+Track provider, model, usage and estimated cost.
 
 
 
