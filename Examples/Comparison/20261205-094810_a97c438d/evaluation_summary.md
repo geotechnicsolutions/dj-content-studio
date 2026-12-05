@@ -1,0 +1,3 @@
+In drie vergelijkingsparen vonden beide reviewers geen verzonnen claims. Angello beoordeelde de contextual-versies als natuurlijker en meer passend bij de artiest. Moritz zag vooral betere venue-relevantie en bruikbaarheid. De reviewers gebruikten verschillende definities voor feitelijke juistheid; daarom zijn die scores niet samengevoegd. Dit is een eerste evaluatie met drie taken, één artiest en één eventserie.
+
+de varianten herkenbaar waren aan hun bestandsnamen en dat we de volledige aanpak vergelijken: kennisbestanden én gespecialiseerde prompt.
