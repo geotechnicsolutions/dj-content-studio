@@ -1,0 +1,7 @@
+(.venv) PS C:\Users\alang\Documents\GitHub\COurseIronhack\dj-content-studio> python -c "from pathlib import Path; from src.llm_generator import generate_content; brand = Path('knowledge/brand/dj_profile.md').read_text(encoding='utf-8'); event = Path('knowledge/events/luna_vale_amsterdam_2027-01-16.md').read_text(encoding='utf-8'); previous = Path('Examples/instagram_demo_2026-12-05.md').read_text(encoding='utf-8'); print(generate_content(brand, event, 'Write an English Instagram announcement for this fictional demo event.', content_format='instagram', previous_draft=previous, feedback='Make it warmer, more conversational and energetic. Avoid listing the musical characteristics like a catalogue. Keep the date, venue, city and fictional coursework label. Do not invent personal experiences, feelings or additional event facts.'))"
+CAPTION:
+Fictional coursework example: I’m playing Afterglow Sessions at Ember Room in Amsterdam on 16 January 2027. I’ll bring warm percussion and let the melodies build. Come along!
+
+REVIEW NOTES:
+Sources: brand-luna-001, event-luna-001. The appearance is fictional and confirmed only within the coursework scenario.
+(.venv) PS C:\Users\alang\Documents\GitHub\COurseIronhack\dj-content-studio> 

@@ -41,6 +41,10 @@ Avoid:
 - Taking the scene by storm
 - Unsupported popularity or audience claims
 
+Do not infer gender or pronouns from the artist's name.
+Label visual choices not supplied in the artist profile
+as proposed creative direction requiring artist approval.
+
 ## Facts and assets
 
 An event announcement requires explicit confirmation of:
