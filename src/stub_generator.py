@@ -1,7 +1,7 @@
 """
 stub_generator.py
 -----------------
-Offline placeholder for Angello's llm_generator.generate_pitch().
+Offline placeholder for Angello's src.llm_generator.generate_pitch().
 
 Same signature and same output format (SUBJECT / EMAIL / REVIEW NOTES),
 but NO API call and no cost. Used only when you run the CLI with --stub,

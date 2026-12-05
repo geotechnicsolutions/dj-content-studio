@@ -3,12 +3,13 @@ from pathlib import Path # this imports the Path class from the pathlib module, 
 from openai import OpenAI, APIConnectionError, APIStatusError # this imports the OpenAI client and error classes
 
 
-import config  # Loads the local .env file
+from src import config  # noqa: F401  Loads the root .env file
 import os     # this for checking environment variables
 import cohere #
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+# This file lives in src/; prompts/ stays in the project root (one level up).
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 def generate_pitch(
     brand_context: str,

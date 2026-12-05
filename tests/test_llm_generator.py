@@ -3,7 +3,7 @@ from unittest.mock import patch
 import httpx
 from openai import APIConnectionError
 
-from llm_generator import generate_pitch
+from src.llm_generator import generate_pitch
 
 
 def test_fallback_on_connection_failure():
@@ -13,9 +13,9 @@ def test_fallback_on_connection_failure():
     )
 
     with patch(
-        "llm_generator.OpenAI"
+        "src.llm_generator.OpenAI"
     ) as openai_mock, patch(
-        "llm_generator.generate_with_cohere",
+        "src.llm_generator.generate_with_cohere",
         return_value="Backup draft.",
     ) as cohere_mock:
         openai_mock.return_value.responses.create.side_effect = (
