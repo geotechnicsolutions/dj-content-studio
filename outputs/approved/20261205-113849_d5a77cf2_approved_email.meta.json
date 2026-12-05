@@ -1,0 +1,21 @@
+{
+  "approved": true,
+  "approved_at": "2026-12-05T11:38:49",
+  "content_format": "email",
+  "approved_draft": 2,
+  "revision_history": [
+    {
+      "draft": 1,
+      "feedback": "shorter",
+      "approvable": true
+    }
+  ],
+  "brief": "Write a booking email in English. Paris is explicitly allowed for this request.",
+  "event": null,
+  "brand_pack": "knowledge/brand/dj_profile.md",
+  "industry_pack": "knowledge/industry/france_tudo_bem.md",
+  "generator": "llm_generator",
+  "review_notes": "- Venue connection: the organiser-authored Shotgun listing for the 13 November 2026 edition; the research records Afro House among the advertised genres.\n- No future edition, available slot, booking route, availability, fee or artist-owned music link is confirmed.",
+  "subject": "Luna Vale for Tudo Bem?",
+  "export_note": "Local export only – not published or sent."
+}
