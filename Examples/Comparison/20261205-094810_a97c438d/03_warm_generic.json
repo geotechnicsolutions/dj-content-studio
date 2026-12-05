@@ -1,0 +1,29 @@
+{
+  "case": "03_warm",
+  "variant": "generic",
+  "provider": "openai",
+  "requested_model": "gpt-6-luna",
+  "returned_model": "gpt-6-luna",
+  "response_id": "resp_017392e961bb8828006b13cfe8514887d29ad133e578339b85",
+  "request": {
+    "instructions": "Complete the writing task using only supplied facts.",
+    "input": "\nArtist: Luna Vale, Amsterdam.\nGenres: Afro house and melodic house.\nRecipient: Tudo Bem? event-series team, Paris.\nParis is explicitly allowed for this request.\nLanguage: English.\nDo not invent achievements, availability, fees or music links.\nNo current booking opportunity is confirmed.\nReturn SUBJECT:, EMAIL: and REVIEW NOTES:.\nThe requested email-body length overrides other length guidance.\n\nWrite a warm, energetic booking introduction of 80–120 words. Sound approachable without exaggerated enthusiasm or forced jokes."
+  },
+  "usage": {
+    "input_tokens": 120,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      }
+    },
+    "output_tokens": 788,
+    "output_tokens_details": {
+      "reasoning_tokens": 635
+    },
+    "total_tokens": 908
+  },
+  "settings": "Other generation parameters use API defaults."
+}
