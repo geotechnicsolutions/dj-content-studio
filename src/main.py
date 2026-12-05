@@ -5,8 +5,11 @@ Command-line interface for DJ Content Studio (Moritz's part).
 
 Pipeline (small versions of the brief's stages):
     1. Document  – load the brand pack, the industry pack and (optionally) an event file
-    2. Brief     – collect a short brief; validated event details are added to it
-    3. Generate  – call generate_content() (Angello) for the chosen format
+    2. Monitor   – flag missing facts, overdue/unknown research, region mismatch (warnings)
+                   and stop on blocking problems such as a past event date
+    3. Brief     – collect a short brief, show the full brief (incl. event details and
+                   monitor warnings) and let the user edit it BEFORE the API call
+    3b. Generate – call generate_content() (Angello) for the chosen format
     4. Review    – strict format check per content type, then human review
     5. Iterate   – optional feedback ("shorter", "warmer") -> regenerate -> check -> review
     6. Export    – save ONLY the exact approved text locally (never published or sent)
@@ -33,6 +36,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from src.document_processor import KnowledgeLoadError, load_knowledge
+from src.monitor import has_blocking, run_monitor, warnings_for_brief
 
 FORMATS = ("email", "bio", "instagram", "reel")
 DEFAULT_OUTPUT_DIR = Path("outputs/approved")
@@ -419,6 +423,66 @@ def save_approved(text: str, metadata: dict, output_dir: Path = DEFAULT_OUTPUT_D
 
 
 # --------------------------------------------------------------------------
+# Monitor + brief review
+# --------------------------------------------------------------------------
+def show_monitor(findings: list) -> None:
+    """Print monitor findings (blocking problems and warnings)."""
+    line = "-" * 60
+    print(f"\n{line}\nMONITOR (checked before generation)\n{line}")
+    if not findings:
+        print("No problems found.")
+    for finding in findings:
+        print(f"- {finding}")
+    print(line)
+
+
+def build_full_brief(brief: str, event: dict | None, findings: list) -> str:
+    """User brief + validated event section + monitor warnings (fixed, not editable)."""
+    parts = [brief]
+    if event:
+        parts.append(event_brief_section(event))
+    warnings = warnings_for_brief(findings)
+    if warnings:
+        parts.append(warnings)
+    return "\n\n".join(parts)
+
+
+def review_brief(brief: str, event: dict | None, findings: list, input_func=input):
+    """Show the full brief and let the user continue, edit the instruction, or quit.
+
+    Only the user's own instruction can be edited. Event details and monitor
+    warnings stay fixed, so validated facts can't be changed by accident.
+    Returns (brief, edited) or (None, edited) if the user quits.
+    """
+    edited = False
+    while True:
+        line = "=" * 60
+        print(f"\n{line}\nBRIEF TO BE SENT (review before the API call)\n{line}")
+        print(build_full_brief(brief, event, findings))
+        print(line)
+        try:
+            answer = input_func("Brief OK? [c]ontinue / [e]dit instruction / [q]uit: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None, edited
+        if answer in ("c", "continue", ""):
+            return brief, edited
+        if answer in ("q", "quit"):
+            return None, edited
+        if answer in ("e", "edit"):
+            try:
+                new_brief = input_func("New instruction (event details and warnings stay): ").strip()
+            except (EOFError, KeyboardInterrupt):
+                new_brief = ""
+            if new_brief:
+                brief, edited = new_brief, True
+            else:
+                print("Empty instruction – keeping the previous one.")
+            continue
+        print("Please type 'c', 'e' or 'q'.")
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 def parse_args(argv=None) -> argparse.Namespace:
@@ -487,7 +551,15 @@ def main(argv=None, input_func=input) -> int:
         print(f"Validated event:      {event['date']}, {event['venue']}, {event['city']} "
               f"(user-confirmed{status})")
 
-    # 2) Brief: from the command line, or ask, or use the default.
+    # 2) Monitor: check the documents before any API call.
+    findings = run_monitor(fmt, brand_context, industry_context, event)
+    show_monitor(findings)
+    if has_blocking(findings):
+        print("Stopped by the monitor: fix the blocking problem(s) above. "
+              "No API call was made.", file=sys.stderr)
+        return 1
+
+    # 3) Brief: from the command line, or ask, or use the default.
     brief = args.brief
     if brief is None:
         try:
@@ -495,7 +567,13 @@ def main(argv=None, input_func=input) -> int:
         except (EOFError, KeyboardInterrupt):
             brief = ""
     brief = brief or DEFAULT_BRIEFS[fmt]
-    full_brief = brief + ("\n\n" + event_brief_section(event) if event else "")
+
+    # 3a) Let the user review/edit the brief before the API call.
+    brief, brief_edited = review_brief(brief, event, findings, input_func)
+    if brief is None:
+        print("Cancelled before generation. No API call was made.")
+        return 0
+    full_brief = build_full_brief(brief, event, findings)
 
     try:
         generate_content, generator_name = get_generator(args.stub)
@@ -504,7 +582,7 @@ def main(argv=None, input_func=input) -> int:
               "Run: pip install -r requirements.txt", file=sys.stderr)
         return 1
 
-    # 3–5) Generate -> check -> review, with an optional revision loop.
+    # 4–5) Generate -> check -> review, with an optional revision loop.
     history = []
     previous_draft, feedback = None, None
     number = 1
@@ -565,6 +643,8 @@ def main(argv=None, input_func=input) -> int:
         "approved_draft": number,
         "revision_history": history,
         "brief": brief,
+        "brief_edited": brief_edited,
+        "monitor_warnings": [str(f) for f in findings],
         "event": event,
         "brand_pack": args.brand,
         "industry_pack": args.industry,

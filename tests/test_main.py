@@ -54,8 +54,13 @@ def write(tmp_path, name, text):
     return str(path)
 
 
-def run(tmp_path, monkeypatch, generator, *answers, fmt="email", event=None, industry=True):
-    """Run the CLI with a fake generator and simulated keyboard answers."""
+def run(tmp_path, monkeypatch, generator, *answers, fmt="email", event=None, industry=True,
+        brief_answers=("c",)):
+    """Run the CLI with a fake generator and simulated keyboard answers.
+
+    `brief_answers` are typed first, at the brief review step ("c" = continue).
+    """
+    answers = tuple(brief_answers) + answers
     brand = write(tmp_path, "brand.md", "# Brand\nFictional DJ")
     out_dir = tmp_path / "approved"
     argv = ["--format", fmt, "--brand", brand, "--brief", "test", "--out-dir", str(out_dir)]
@@ -341,3 +346,66 @@ def test_stub_generator_follows_every_format():
         assert draft["export"]
     revised = generate_content("a", "b", "c", "bio", previous_draft="x", feedback="warmer")
     assert "REVISED" in revised
+
+
+# ---------------------------------------------------------------- brief review
+def test_brief_can_be_edited_before_generation(tmp_path, monkeypatch):
+    seen = {}
+
+    def spy(**kwargs):
+        seen.update(kwargs)
+        return GOOD_EMAIL
+    code, out_dir = run(tmp_path, monkeypatch, spy, "a",
+                        brief_answers=("e", "Ask about a spring date", "c"))
+    assert code == 0
+    assert seen["brief"].startswith("Ask about a spring date")
+    meta = json.loads(next(out_dir.glob("*.meta.json")).read_text(encoding="utf-8"))
+    assert meta["brief"] == "Ask about a spring date" and meta["brief_edited"] is True
+
+
+def test_quit_at_brief_review_makes_no_api_call(tmp_path, monkeypatch):
+    calls = []
+    code, out_dir = run(tmp_path, monkeypatch, lambda **k: calls.append(k) or GOOD_EMAIL,
+                        brief_answers=("q",))
+    assert code == 0
+    assert calls == []
+    assert not out_dir.exists()
+
+
+def test_editing_keeps_event_details(tmp_path, monkeypatch):
+    seen = {}
+
+    def spy(**kwargs):
+        seen.update(kwargs)
+        return GOOD_CAPTION
+    code, _ = run(tmp_path, monkeypatch, spy, "a", fmt="instagram", event=EVENT_OK,
+                  brief_answers=("e", "Make it short", "c"))
+    assert code == 0
+    assert seen["brief"].startswith("Make it short")
+    assert "EVENT DETAILS" in seen["brief"]          # validated facts stay in the brief
+
+
+def test_monitor_warnings_are_added_to_brief(tmp_path, monkeypatch):
+    seen = {}
+
+    def spy(**kwargs):
+        seen.update(kwargs)
+        return GOOD_EMAIL
+    brand = write(tmp_path, "brand.md", "- Name: Nova\n- Music links: Not provided\n")
+    industry = write(tmp_path, "industry.md", "- Country: France\n")
+    monkeypatch.setattr(cli, "get_generator", lambda use_stub: (spy, "fake"))
+    code = cli.main(["--brand", brand, "--industry", industry, "--brief", "x",
+                     "--out-dir", str(tmp_path / "out")], input_func=fake_inputs("c", "r"))
+    assert code == 0
+    assert "MONITOR WARNINGS" in seen["brief"]
+    assert "Music links" in seen["brief"]
+
+
+def test_past_event_is_blocked_before_generation(tmp_path, monkeypatch):
+    calls = []
+    past = event_with(date="2020-01-10")
+    code, out_dir = run(tmp_path, monkeypatch, lambda **k: calls.append(k) or GOOD_CAPTION,
+                        "a", fmt="instagram", event=past)
+    assert code == 1
+    assert calls == []
+    assert not out_dir.exists()
