@@ -3,13 +3,12 @@
 ## 1. Project Summary
 
 - Project: DJ Content Studio
-- Team: Angello, Moritz and Bhabishwor
+- Team: Angello and Moritz
 - Target user: DJs preparing personalised venue-booking emails
 - Problem: Generic AI pitches lack artist identity and venue context.
 - Success: Generate a grounded draft using both knowledge bases,
   review it and save the approved text locally.
 - PoC deadline: 3 December 2026, end of class
-- Final deadline: Confirm with instructor
 
 Isabella approved the standalone Python coursework approach.
 Existing TypeScript DJ Assistant work is background material;
@@ -45,11 +44,11 @@ new implementation and contributions are tracked here.
 
 | ID | Requirement | Acceptance Criteria | Trello Card |
 |---|---|---|---|
-| FR-001 | Load both Markdown knowledge packs. | Valid files load as separate brand and industry context; missing or empty files produce a clear error. | Add link |
-| FR-002 | Generate a booking email. | Output includes a subject and body using relevant facts from both packs. Human review checks for unsupported claims. | Add link |
-| FR-003 | Handle missing information. | Missing fees, availability or achievements are flagged rather than invented. | Add link |
-| FR-004 | Review and save. | User sees the exact draft; approved export requires explicit confirmation. Rejected drafts are not marked approved. | Add link |
-| FR-005 | Compare outputs. | Save generic and contextual prompts and outputs for the same brief, model and settings; record human assessment. | Add link |
+| FR-001 | Load both Markdown knowledge packs. | Valid files load as separate brand and industry context; missing or empty files produce a clear error. | [Markdown loader](https://trello.com/c/ujkTT5IQ) |
+| FR-002 | Generate a booking email. | Output includes a subject and body using relevant facts from both packs. Human review checks for unsupported claims. | [Prompt + LLM](https://trello.com/c/PvZcmnOD) |
+| FR-003 | Handle missing information. | Missing fees, availability or achievements are flagged rather than invented. | [Prompt + LLM](https://trello.com/c/PvZcmnOD) |
+| FR-004 | Review and save. | User sees the exact draft; approved export requires explicit confirmation. Rejected drafts are not marked approved. | [CLI review + save](https://trello.com/c/eEz2ic3Y) |
+| FR-005 | Compare outputs. | Save generic and contextual prompts and outputs for the same brief, model and settings; record human assessment. | [Comparisons](https://trello.com/c/wC4k6WMt) |
 
 ## 4. Non-Functional Requirements
 
@@ -63,9 +62,9 @@ new implementation and contributions are tracked here.
 
 ## 5. Kanban / Project Management
 
-- Board name: Add cohort code — Project 2 — DJ Content Studio
-- Board link: Add Trello URL
-- Columns: Backlog → Ready → In Progress → Review → Done
+- Board name: DJ Content Studio — Ironhack Project 2
+- Board link: https://trello.com/b/7JLx5ODj/dj-content-studio-ironhack-project-2
+- Columns: List of Works → Start → In Progress (WIP 2) → Review → Done
 - WIP limit: Two cards in progress across the team.
 - Review cadence: Short check-in each project day.
 - Definition of Done: Acceptance criteria met, relevant checks recorded,
@@ -75,10 +74,9 @@ new implementation and contributions are tracked here.
 ## 6. Responsibilities and Interfaces
 
 Proposed ownership, to be confirmed by the team:
-- Angello: Knowledge packs, prompts and LLM integration.
-- Moritz: Markdown loader, CLI and review/save workflow.
-- Bhabishwor: Tests, comparisons and setup documentation.
-- Everyone: Review another teammate's work and prepare the demo.
+- Angello: Knowledge packs, prompts, LLM integration and comparisons.
+- Moritz: Markdown loader, CLI, review/save workflow, tests and setup documentation.
+- Both: Review the other teammate's work and prepare the demo.
 
 Initial interfaces to agree before implementation:
 - load_knowledge(path) returns Markdown text.

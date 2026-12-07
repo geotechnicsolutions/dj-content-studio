@@ -6,7 +6,6 @@ A standalone Python CLI that turns two Markdown knowledge bases into **brand-ali
 Every draft is checked, reviewed by a human and only exported **locally** after explicit approval. Nothing is ever sent or published.
 
 **Team:** Angello Pagano van Amersfoort · Moritz Glas
-(Bhabishwor Rana took part in the initial planning and withdrew on 3 December 2026.)
 
 ---
 
@@ -194,22 +193,40 @@ dj-content-studio/
 │   ├── monitor.py             # monitor stage: warnings vs blocking (Moritz)
 │   ├── stub_generator.py      # offline stub for --stub and tests (Moritz)
 │   ├── llm_generator.py       # generate_content() / generate_pitch(), OpenAI + Cohere fallback (Angello)
+│   ├── usage_tracker.py       # records provider, model, token usage and estimated cost per API call (Angello)
 │   ├── voice_generator.py     # optional ElevenLabs voice module, dry run by default, not wired into the CLI (Angello)
 │   └── config.py              # loads the root .env
+├── config/
+│   └── pricing.json           # dated model prices (source URL + checked date) for cost estimates
 ├── prompts/                   # booking_email, artist_bio, instagram_caption, reel_brief (Angello)
 ├── knowledge/
 │   ├── brand/                 # primary knowledge base: fictional artist Luna Vale
 │   ├── industry/              # secondary knowledge base: sourced venue research (+ INDEX.md)
 │   └── events/                # event files for announcements (fictional)
-├── tests/                     # pytest suite (no API calls)
+├── tests/                     # pytest suite (no API calls; the generator test uses mocks)
 ├── Examples/                  # PoC run, comparison evidence, revision proof, format examples
 ├── docs/                      # supporting docs (e.g. assistant personality, kept out of generation)
 ├── compare_outputs.py         # generic vs knowledge-based comparison runs (Angello)
 ├── outputs/approved/          # local exports
+├── outputs/usage.jsonl        # local API usage log (git-ignored)
+├── AGENTS.md                  # rules for AI coding agents working on this repo (Angello)
 ├── PROJECT_REQUIREMENTS.md    # scope, requirements, Kanban, AI rules, prompt log, change log
 ├── requirements.txt
 └── .env.example
 ```
+
+---
+
+## Usage and cost tracking
+
+Every real OpenAI call is logged by `src/usage_tracker.py` to `outputs/usage.jsonl` (one JSON line per call, git-ignored):
+
+- provider, requested and actual model, task (format), status (`success`, `empty_response`, `error`, `dry_run`)
+- token usage as reported by the API (missing values stay unknown, not zero)
+- estimated cost in USD, calculated from `config/pricing.json`, only when the actual model has a dated price with a source URL and checked date
+
+No prompts, draft content, API keys or personal data are written to the log.
+`--stub` runs and the test suite make no API calls and therefore create no usage records.
 
 ---
 
@@ -226,9 +243,10 @@ The project draws on concepts from Angello's existing DJ Assistant (TypeScript).
 
 ## Project management
 
-- Kanban board: Trello "DJ Content Studio — Ironhack Project 2" (Backlog → Start → In Progress (WIP 2) → Review → Done)
+- Kanban board: [Trello "DJ Content Studio — Ironhack Project 2"](https://trello.com/b/7JLx5ODj/dj-content-studio-ironhack-project-2) (List of Works → Start → In Progress (WIP 2) → Review → Done; private board, visible to team members)
 - Specs, acceptance criteria, AI coding-agent rules and the **prompt tracking log**: `PROJECT_REQUIREMENTS.md`
 - Every change goes through a pull request reviewed by the other teammate
+- Rules for AI coding agents (scope, content integrity, secrets, validation): `AGENTS.md`
 
 ## Troubleshooting
 
