@@ -4,6 +4,9 @@ from pathlib import Path
 import cohere
 from openai import OpenAI, APIConnectionError, APIStatusError
 
+from uuid import uuid4
+from src.usage_tracker import record_usage
+
 from src import config  # noqa: F401 — Loads the root .env file
 
 
@@ -99,7 +102,25 @@ def generate_content(
 
         raise
 
-    result = response.output_text.strip()
+    result = (response.output_text or "").strip()
+    usage = getattr(response, "usage", None)
+
+    reported_usage = {}
+    for field in ("input_tokens", "output_tokens"):
+        value = getattr(usage, field, None)
+        if value is not None:
+            reported_usage[field] = value
+
+    record_usage(
+        provider="openai",
+        task=content_format,
+        requested_model=os.getenv("OPENAI_TEXT_MODEL", "gpt-6-luna"),
+        actual_model=getattr(response, "model", None),
+        operation_id=uuid4().hex,
+        response_id=getattr(response, "id", None),
+        status="success" if result else "empty_response",
+        reported_usage=reported_usage,
+    )
 
     if not result:
         raise ValueError("OpenAI returned an empty draft.")
