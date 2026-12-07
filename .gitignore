@@ -3,6 +3,14 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+
+
+
+# Local API usage records
+outputs/usage.jsonl
+
+
+
 # C extensions
 *.so
 
