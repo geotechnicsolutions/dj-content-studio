@@ -69,10 +69,16 @@ def find_missing_facts(text: str, source: str) -> list:
 
 
 def check_research_dates(text: str, source: str, today: date) -> list:
-    """Warn about overdue reviews, stale or unknown research dates and non-fresh checks."""
+    """Warn about overdue reviews, stale/future/missing checked dates and non-fresh checks.
+
+    A review-due date only says when research SHOULD be re-checked; it does not
+    prove when it WAS checked. So a missing checked date is always a warning,
+    even if a future review deadline exists.
+    """
     findings = []
     lower = text.lower()
 
+    # Review deadlines: warn if one has already passed.
     review_dates = [d for d in (_to_date(x) for x in
                     re.findall(r"review due[^0-9\n]{0,20}" + ISO_DATE, lower)) if d]
     overdue = sorted(d for d in review_dates if d < today)
@@ -80,18 +86,28 @@ def check_research_dates(text: str, source: str, today: date) -> list:
         findings.append(Finding(WARNING, source,
                                 f"research review overdue since {overdue[0].isoformat()}."))
 
+    # Checked dates: only dates up to today count as real checks.
     checked_dates = [d for d in (_to_date(x) for x in
                      re.findall(r"check(?:ed)?[^0-9\n|]{0,30}" + ISO_DATE, lower)) if d]
-    if checked_dates:
-        latest = max(checked_dates)
+    future_checked = sorted(d for d in checked_dates if d > today)
+    valid_checked = [d for d in checked_dates if d <= today]
+
+    if future_checked:
+        findings.append(Finding(WARNING, source,
+                                f"checked date {future_checked[0].isoformat()} is in the future – "
+                                "not treated as fresh research."))
+
+    if valid_checked:
+        latest = max(valid_checked)
         age = (today - latest).days
         if age > STALE_AFTER_DAYS:
             findings.append(Finding(WARNING, source,
                                     f"research last checked {latest.isoformat()} "
                                     f"({age} days ago, older than {STALE_AFTER_DAYS} days)."))
-    elif not review_dates:
-        findings.append(Finding(WARNING, source, "research date unknown (no checked or "
-                                                 "review-due date found)."))
+    else:
+        findings.append(Finding(WARNING, source,
+                                "research date unknown: no valid checked date found "
+                                "(a review-due date alone does not show when it was checked)."))
 
     if any(phrase in lower for phrase in NOT_FRESH_PHRASES):
         findings.append(Finding(WARNING, source, "sources were not freshly re-checked; "

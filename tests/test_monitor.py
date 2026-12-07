@@ -89,3 +89,25 @@ def test_warnings_for_brief_skips_blocking():
     section = monitor.warnings_for_brief(findings)
     assert "MONITOR WARNINGS" in section and "missing facts" in section
     assert "past date" not in section
+
+
+def test_missing_checked_date_warned_even_with_future_review_date():
+    text = "- Research freshness: review due 2027-01-15."
+    findings = monitor.check_research_dates(text, "industry pack", TODAY)
+    messages = [f.message for f in findings]
+    assert any("no valid checked date" in m for m in messages)
+    assert not any("overdue" in m for m in messages)     # the deadline itself is fine
+
+
+def test_future_checked_date_is_warned_not_fresh():
+    text = "- checked 2027-02-01; review due 2027-03-01."
+    messages = [f.message for f in monitor.check_research_dates(text, "industry pack", TODAY)]
+    assert any("2027-02-01 is in the future" in m for m in messages)
+    assert any("no valid checked date" in m for m in messages)   # not counted as fresh
+
+
+def test_future_checked_date_does_not_hide_old_valid_check():
+    text = "- checked 2026-09-01. Later note: checked 2027-02-01."
+    messages = [f.message for f in monitor.check_research_dates(text, "industry pack", TODAY)]
+    assert any("is in the future" in m for m in messages)
+    assert any("last checked 2026-09-01" in m for m in messages)  # stale, based on the real check
