@@ -1,0 +1,40 @@
+{
+  "snapshot_date": "2026-12-08",
+  "presentation_url": "https://docs.google.com/presentation/d/10olqGsnBqPBDQDj-yg3ZN_QhfEXkfCaPdRjxlkeDPhA/edit",
+  "presentation_revision": "TXTQeUj4Ep4aAQ",
+  "slide_count": 14,
+  "repository_base_commit": "017b69fc6cea59e8406e5e2319096fdfebaa8492",
+  "trello_url": "https://trello.com/b/7JLx5ODj/dj-content-studio-ironhack-project-2",
+  "files": [
+    {
+      "path": "presentation.pdf",
+      "bytes": 1780429,
+      "sha256": "33b6a30f1a7751bdea13a5139b776bc8f19d771358372145c553ba0debc2bd47"
+    },
+    {
+      "path": "presentation_notes.md",
+      "bytes": 12622,
+      "sha256": "614f9145fde3cc9dbfb76126e0edad8905f3b01ba4453e10ba9f8efe9bca9a65"
+    },
+    {
+      "path": "images/trello_board_in_presentation.jpg",
+      "bytes": 173194,
+      "sha256": "9bcdef7ab19a5b4e999a13a0b816fd3279f0f8380064ba292a1d87b089fd46b0"
+    },
+    {
+      "path": "images/reel_concept_art.jpg",
+      "bytes": 179197,
+      "sha256": "2ad5021591471379173377206f017364c9e9692a89ff65a2381b7aac24b4b139"
+    },
+    {
+      "path": "images/event_poster_concept.jpg",
+      "bytes": 248935,
+      "sha256": "113f6ce0db3cc0a285e79288f77899756abb6903687551f36777b6ce357d85ee"
+    },
+    {
+      "path": "images/reel_slide.png",
+      "bytes": 392569,
+      "sha256": "3187d8188ae2d52ad374477282ab98538f1703b5545c82e6f36c19c1d42bfaf1"
+    }
+  ]
+}
