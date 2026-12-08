@@ -159,15 +159,20 @@ Each heading must appear exactly once. Missing, duplicated or reversed headings 
 An event file is a Markdown file with `key: value` lines. Required, stated **explicitly** (nothing is inferred):
 
 ```markdown
-- date: 2027-01-16                      # real ISO date YYYY-MM-DD
+- date: 2027-01-16
 - venue: Ember Room
 - city: Amsterdam
 - confirmed: yes
 - artist_participation_confirmed: yes
 - announcement_approved: yes
-- data_status: demo                     # optional, preserved; "demo" adds a labelling rule
-- approval_scope: Labelled coursework demonstration only   # optional, preserved
+- data_status: demo
+- approval_scope: Labelled coursework demonstration only
 ```
+
+Notes on the fields:
+- `date` must be a real ISO date (`YYYY-MM-DD`).
+- `data_status` and `approval_scope` are optional and preserved; `data_status: demo` adds a labelling rule.
+- Write values without trailing comments: everything after the colon is read as the value.
 
 Rejected before generation:
 - missing fields
@@ -219,7 +224,7 @@ dj-content-studio/
 
 ## Usage and cost tracking
 
-Every real OpenAI call is logged by `src/usage_tracker.py` to `outputs/usage.jsonl` (one JSON line per call, git-ignored):
+OpenAI responses are logged by `src/usage_tracker.py` to `outputs/usage.jsonl` (one JSON line per response, git-ignored); failed requests and Cohere/ElevenLabs tracking are not yet connected. Each record contains:
 
 - provider, requested and actual model, task (format), status (`success`, `empty_response`, `error`, `dry_run`)
 - token usage as reported by the API (missing values stay unknown, not zero)
