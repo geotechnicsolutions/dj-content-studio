@@ -16,10 +16,10 @@ The PDF is a snapshot of the linked deck on 8 December. Later edits to Google Sl
 ## Kanban checkpoints (full-board Trello screenshots)
 
 - [Planning — 2 December 2026](Examples/kanban/p2-kanban-planning.png): all cards still in Backlog/Ready before implementation.
-- [Midpoint — 5 December 2026, 15:02](Examples/kanban/p2-kanban-midpoint.png): work split across Start, Review and Done. The Done column is scrolled, so its top card is partly hidden.
+- [Midpoint — 5 December 2026, 15:02](Examples/kanban/p2-kanban-midpoint.png): work split across Start, Review and Done. The Done column is scrolled, so its top card is partly hidden; a visible “Sprechen:” tooltip also obscures part of that card.
 - [Final — 8 December 2026](Examples/kanban/p2-kanban-final.png): after the presentation; Review is empty, open follow-ups remain in List of Works.
 
-Each file is the original screenshot from that date; none was relabelled. The board name at the time of all three screenshots was "DJ Content Studio — Ironhack Project 2".
+Each file is the original screenshot from that date; none was relabelled. The board name at the time of all three screenshots was "DJ Content Studio — Ironhack Project 2". The required cohort code (AIPT OCT26) is absent from these historical board titles; this is a submission limitation. The images are preserved unchanged rather than altering historical evidence.
 
 ## Working coursework scope
 
